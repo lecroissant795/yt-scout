@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="icon"
+    href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📡</text></svg>" />
+  <title>YT Scout — Tìm Video YouTube Tốt Nhất Trong Mọi Lĩnh Vực</title>
+  <meta name="description"
+    content="Khám phá các video YouTube hoạt động tốt nhất trong mọi lĩnh vực. Phân tích tỷ lệ tương tác, lọc theo hiệu suất và xuất kết quả." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+
+<body>
+  <!-- API Key Modal -->
+  <div id="api-key-modal" class="modal-overlay hidden">
+    <div class="modal glass-panel">
+      <div class="modal-icon">🔑</div>
+      <h2>Nhập API Key YouTube của bạn</h2>
+      <p>Bạn cần một khóa YouTube Data API v3 để sử dụng ứng dụng này. <a
+          href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Lấy tại đây →</a></p>
+      <input type="text" id="api-key-input" placeholder="AIzaSy..." autocomplete="off" />
+      <button id="save-api-key-btn" class="btn btn-primary">Lưu & Bắt đầu</button>
+      <p class="modal-hint">Khóa của bạn được lưu trữ cục bộ và không bao giờ được gửi đến bất kỳ máy chủ nào ngoài API
+        của Google.</p>
+    </div>
+  </div>
+
+  <!-- Main App -->
+  <div id="app">
+    <!-- Header -->
+    <header id="header">
+      <div class="header-inner">
+        <div class="logo">
+          <span class="logo-icon">📡</span>
+          <h1>YT Scout</h1>
+        </div>
+        <div class="header-actions">
+          <button id="change-api-key-btn" class="btn btn-ghost" title="Đổi API Key">🔑 API Key</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Hero Search -->
+    <section id="hero">
+      <div class="hero-inner">
+        <h2 class="hero-title">Tìm <span class="gradient-text">Video Tốt Nhất</span> Trong Mọi Lĩnh Vực</h2>
+        <p class="hero-subtitle">Tìm kiếm YouTube, phân tích tỷ lệ tương tác và khám phá nội dung hoạt động tốt nhất
+          trong 7 ngày qua.</p>
+        <form id="search-form" class="search-bar">
+          <div class="search-input-wrapper">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.35-4.35" />
+            </svg>
+            <input type="text" id="search-input" placeholder="VD: kiếm tiền online, nấu ăn, tập gym, AI automation..."
+              autocomplete="off" required />
+          </div>
+          <div class="search-options">
+            <select id="region-select" title="Khu vực">
+              <option value="">🌍 Toàn cầu</option>
+              <option value="VN" selected>🇻🇳 Việt Nam</option>
+              <option value="US">🇺🇸 Hoa Kỳ</option>
+              <option value="GB">🇬🇧 Anh Quốc</option>
+              <option value="AU">🇦🇺 Úc</option>
+              <option value="CA">🇨🇦 Canada</option>
+              <option value="IN">🇮🇳 Ấn Độ</option>
+              <option value="DE">🇩🇪 Đức</option>
+              <option value="FR">🇫🇷 Pháp</option>
+              <option value="BR">🇧🇷 Brazil</option>
+              <option value="JP">🇯🇵 Nhật Bản</option>
+              <option value="KR">🇰🇷 Hàn Quốc</option>
+              <option value="NZ">🇳🇿 New Zealand</option>
+            </select>
+            <select id="days-select" title="Khoảng thời gian">
+              <option value="1">24 giờ qua</option>
+              <option value="3">3 ngày qua</option>
+              <option value="7" selected>7 ngày qua</option>
+              <option value="14">14 ngày qua</option>
+              <option value="30">30 ngày qua</option>
+            </select>
+            <select id="max-results-select" title="Số kết quả tối đa">
+              <option value="25">25 kết quả</option>
+              <option value="50" selected>50 kết quả</option>
+              <option value="100">100 kết quả</option>
+              <option value="200">200 kết quả</option>
+            </select>
+          </div>
+          <button type="submit" id="search-btn" class="btn btn-primary btn-lg">
+            <span class="btn-text">Tìm kiếm YouTube</span>
+            <span class="btn-loader hidden"></span>
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- Filters Bar -->
+    <section id="filters-section" class="hidden">
+      <div class="filters-inner glass-panel">
+        <div class="filters-header">
+          <h3>⚡ Bộ lọc</h3>
+          <div class="filters-actions">
+            <button id="toggle-filters-btn" class="btn btn-ghost btn-sm">Ẩn bộ lọc</button>
+            <button id="export-csv-btn" class="btn btn-accent btn-sm">📥 Xuất CSV</button>
+          </div>
+        </div>
+        <div id="filters-body" class="filters-body">
+          <div class="filter-group">
+            <label for="min-views-slider">Lượt xem tối thiểu: <span id="min-views-value">1,000</span></label>
+            <input type="range" id="min-views-slider" min="0" max="1000000" step="1000" value="1000" />
+          </div>
+          <div class="filter-group">
+            <label for="min-like-ratio-slider">Tỷ lệ thích tối thiểu: <span
+                id="min-like-ratio-value">5.0%</span></label>
+            <input type="range" id="min-like-ratio-slider" min="0" max="20" step="0.5" value="5" />
+          </div>
+          <div class="filter-group">
+            <label for="min-comment-ratio-slider">Tỷ lệ bình luận tối thiểu: <span
+                id="min-comment-ratio-value">0.3%</span></label>
+            <input type="range" id="min-comment-ratio-slider" min="0" max="5" step="0.1" value="0.3" />
+          </div>
+          <div class="filter-group">
+            <label for="exclude-keywords">Loại trừ từ khóa (phân cách bằng dấu phẩy):</label>
+            <input type="text" id="exclude-keywords" placeholder="VD: crypto, scam, lừa đảo" />
+          </div>
+          <div class="filter-group">
+            <label class="checkbox-label">
+              <input type="checkbox" id="english-only" />
+              <span>Chỉ tiêu đề tiếng Anh</span>
+            </label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Related Suggestions -->
+    <section id="suggestions-section" class="hidden">
+      <div class="suggestions-inner">
+        <div class="suggestions-header">
+          <span class="suggestions-icon">💡</span>
+          <h3>Tìm kiếm liên quan</h3>
+        </div>
+        <div id="suggestions-chips" class="suggestions-chips"></div>
+      </div>
+    </section>
+
+    <!-- Stats Bar -->
+    <section id="stats-bar" class="hidden">
+      <div class="stats-inner">
+        <div class="stat-card glass-panel">
+          <div class="stat-number" id="stat-total">0</div>
+          <div class="stat-label">Video tìm thấy</div>
+        </div>
+        <div class="stat-card glass-panel">
+          <div class="stat-number" id="stat-filtered">0</div>
+          <div class="stat-label">Video nổi bật</div>
+        </div>
+        <div class="stat-card glass-panel">
+          <div class="stat-number" id="stat-avg-like-ratio">0%</div>
+          <div class="stat-label">Tỷ lệ thích TB</div>
+        </div>
+        <div class="stat-card glass-panel">
+          <div class="stat-number" id="stat-avg-comment-ratio">0%</div>
+          <div class="stat-label">Tỷ lệ bình luận TB</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Results -->
+    <section id="results-section" class="hidden">
+      <div class="results-inner">
+        <div class="results-header">
+          <h3 id="results-title">Kết quả</h3>
+          <div class="view-toggle">
+            <button id="view-cards-btn" class="btn btn-ghost btn-sm active" title="Xem dạng thẻ">▦</button>
+            <button id="view-table-btn" class="btn btn-ghost btn-sm" title="Xem dạng bảng">☰</button>
+          </div>
+        </div>
+        <div class="sort-bar">
+          <span>Sắp xếp theo:</span>
+          <button class="sort-btn active" data-sort="likeRatio">Tỷ lệ thích ↓</button>
+          <button class="sort-btn" data-sort="commentRatio">Tỷ lệ bình luận</button>
+          <button class="sort-btn" data-sort="views">Lượt xem</button>
+          <button class="sort-btn" data-sort="likes">Lượt thích</button>
+          <button class="sort-btn" data-sort="comments">Bình luận</button>
+          <button class="sort-btn" data-sort="date">Ngày đăng</button>
+        </div>
+
+        <!-- Card View -->
+        <div id="results-cards" class="results-grid"></div>
+
+        <!-- Table View -->
+        <div id="results-table-wrapper" class="hidden">
+          <table id="results-table" class="results-table">
+            <thead>
+              <tr>
+                <th></th>
+                <th>Tiêu đề</th>
+                <th>Kênh</th>
+                <th>Lượt xem</th>
+                <th>Lượt thích</th>
+                <th>Bình luận</th>
+                <th>Thích %</th>
+                <th>Bình luận %</th>
+                <th>Ngày đăng</th>
+              </tr>
+            </thead>
+            <tbody id="results-table-body"></tbody>
+          </table>
+        </div>
+
+        <!-- Empty State -->
+        <div id="no-results" class="empty-state hidden">
+          <div class="empty-icon">🔍</div>
+          <h3>Không có video nào phù hợp với bộ lọc</h3>
+          <p>Thử giảm ngưỡng tối thiểu hoặc mở rộng tìm kiếm của bạn.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Loading State -->
+    <section id="loading-section" class="hidden">
+      <div class="loading-inner">
+        <div class="loading-spinner"></div>
+        <p id="loading-text">Đang tìm kiếm YouTube...</p>
+        <div class="loading-progress">
+          <div class="loading-progress-bar" id="loading-progress-bar"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Footer -->
+    <footer id="footer">
+      <p>YT Scout — Công cụ tìm video YouTube tốt nhất &bull; Dữ liệu từ YouTube Data API v3</p>
+    </footer>
+  </div>
+
+  <script type="module" src="/main.js"></script>
+</body>
+
+</html>
